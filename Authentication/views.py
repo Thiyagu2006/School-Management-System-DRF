@@ -18,9 +18,9 @@ class RegisterView(generics.CreateAPIView):
         user = serializer.save()
         if getattr(user, 'role', '').lower() == 'student':
             Student.objects.get_or_create(
-                email=user.email,
+                name=user.username,
                 defaults={
-                    'name': user.username,
+                    'email': user.email,
                     'age': 18,
                     'grade': 'A',
                 }

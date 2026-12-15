@@ -212,7 +212,6 @@
                             <select id="regRole" class="w-full mt-1 bg-slate-900/80 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
                                 <option value="student">Student</option>
                                 <option value="teacher">Teacher</option>
-                                <option value="admin">Admin</option>
                             </select>
                         </div>
                         <button type="submit" class="w-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:opacity-95 py-3.5 rounded-xl font-bold text-sm text-white shadow-lg transition active:scale-95">
@@ -274,13 +273,15 @@
                         <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i> Need Study Help?
                     </div>
                     <p class="text-[11px] text-slate-400 leading-relaxed">Ask your 24/7 Gemini AI Tutor any subject doubt instantly.</p>
-                    <button onclick="toggleAIChat(true)" class="w-full ai-btn py-2 rounded-xl text-xs font-bold text-white">Open AI Tutor</button>
+                    <button onclick="toggleAIChat(true)" class="w-full ai-btn py-2 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                        <i data-lucide="bot" class="w-3.5 h-3.5"></i> Open AI Tutor
+                    </button>
                 </div>
             </div>
 
             <!-- Sidebar Footer -->
             <div class="space-y-2.5 pt-4 border-t border-slate-800/80">
-                <a id="swaggerBtn" href="/api/docs/" target="_blank" class="w-full flex items-center justify-center gap-2 text-xs bg-slate-800/90 hover:bg-slate-700 px-3.5 py-2.5 rounded-xl border border-slate-700/80 transition font-semibold">
+                <a id="swaggerBtn" href="/api/docs/" target="_blank" class="hidden w-full flex items-center justify-center gap-2 text-xs bg-slate-800/90 hover:bg-slate-700 px-3.5 py-2.5 rounded-xl border border-slate-700/80 transition font-semibold">
                     <i data-lucide="code-2" class="w-4 h-4 text-cyan-400"></i> Swagger API Docs
                 </a>
                 <button onclick="logout()" class="w-full flex items-center justify-center gap-2 text-xs bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 px-3.5 py-2.5 rounded-xl border border-rose-500/30 transition font-semibold active:scale-95">
@@ -433,7 +434,7 @@
 
                 <!-- ========== 3. RANK SHEETS TAB ========== -->
                 <div id="ranksTab" class="tab-content hidden space-y-6 fade-up">
-                    <form onsubmit="addRank(event)" class="glass p-5 rounded-2xl space-y-4">
+                    <form id="addMarksSection" onsubmit="addRank(event)" class="glass p-5 rounded-2xl space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <h3 class="font-bold text-base flex items-center gap-2 text-indigo-300">
                                 <i data-lucide="calculator" class="w-4 h-4"></i> Add Student Marks (0 – 100)
@@ -620,9 +621,10 @@
             </form>
         </div>
 
-        <!-- Floating Button -->
-        <button onclick="toggleAIChat()" class="ai-btn ml-auto w-14 h-14 rounded-2xl shadow-2xl shadow-indigo-600/50 flex items-center justify-center text-white">
-            <i data-lucide="message-square-sparkles" class="w-6 h-6"></i>
+        <!-- Floating Button with Robot Icon -->
+        <button onclick="toggleAIChat()" title="Open AI Study Tutor" class="ai-btn ml-auto w-14 h-14 rounded-2xl shadow-2xl shadow-indigo-600/50 flex items-center justify-center text-white relative">
+            <i data-lucide="bot" class="w-7 h-7"></i>
+            <span class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-slate-950 rounded-full animate-pulse"></span>
         </button>
     </div>
 
@@ -795,20 +797,38 @@
             const profRes = await apiFetch('/api/auth/profile/');
             if (profRes && profRes.ok) {
                 const prof = await profRes.json();
-                currentUserRole = prof.role;
+                currentUserRole = (prof.role || '').toLowerCase();
                 document.getElementById('navUsername').innerText = prof.username;
                 document.getElementById('navRole').innerText = prof.role;
 
-                document.querySelectorAll('#dashboardSection form').forEach(f => {
-                    f.classList.toggle('hidden', !isStaff());
+                const isAdmin = currentUserRole === 'admin';
+                const isTeacher = currentUserRole === 'teacher';
+
+                // 1. Swagger API Docs -> ADMIN-ku mattum theriyum
+                document.getElementById('swaggerBtn')?.classList.toggle('hidden', !isAdmin);
+
+                // 2. Add Student Marks form -> TEACHER-ku mattum theriyum
+                document.getElementById('addMarksSection')?.classList.toggle('hidden', !isTeacher);
+
+                // 3. Students & AI tab "+ Add Student" form -> ADMIN-ku mattum theriyum
+                document.querySelectorAll('#studentsTab form').forEach(f => {
+                    f.classList.toggle('hidden', !isAdmin);
                 });
-                document.getElementById('swaggerBtn')?.classList.toggle('hidden', !isStaff());
+
+                // 4. Mattha forms (Courses, Tasks, Library) -> ADMIN & TEACHER rendu perukkum theriyum
+                document.querySelectorAll('#dashboardSection form').forEach(f => {
+                    if (f.id !== 'addMarksSection' && !f.closest('#studentsTab')) {
+                        f.classList.toggle('hidden', !isStaff());
+                    }
+                });
+
                 document.getElementById('studentSearchBox')?.classList.toggle('hidden', !isStaff());
                 document.getElementById('totalStudentsCard')?.classList.toggle('hidden', !isStaff());
                 document.getElementById('avgLabel').innerText = isStaff() ? 'Class Average' : 'My Average';
                 document.getElementById('studentsNavLabel').innerText = isStaff() ? 'Students & AI' : 'My Profile & AI';
             }
             await refreshAllData();
+            lucide.createIcons();
         }
 
         async function refreshAllData() {

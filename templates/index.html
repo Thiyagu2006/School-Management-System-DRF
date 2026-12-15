@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SchoolMS AI — Smart LMS & AI Mentor Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #070b14;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-display { font-family: 'Space Grotesk', sans-serif; }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(35px, -45px) scale(1.1); }
+            66% { transform: translate(-25px, 25px) scale(0.92); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .animate-blob { animation: blob 9s infinite alternate ease-in-out; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-4000 { animation-delay: 4s; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .glass-hover {
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .glass-hover:hover {
+            transform: translateY(-4px);
+            border-color: rgba(129, 140, 248, 0.45);
+            box-shadow: 0 18px 40px -15px rgba(79, 70, 229, 0.25);
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .ai-btn {
+            background: linear-gradient(120deg, #6366f1, #8b5cf6, #06b6d4, #6366f1);
+            background-size: 250% 250%;
+            animation: shimmer 4s ease infinite;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .ai-btn:hover { transform: scale(1.02); box-shadow: 0 0 22px rgba(99, 102, 241, 0.55); }
+        .ai-btn:active { transform: scale(0.97); }
+
+        .ai-markdown h1, .ai-markdown h2, .ai-markdown h3 { color: #a5b4fc; font-weight: 700; margin-top: 1rem; margin-bottom: 0.45rem; font-size: 1rem; }
+        .ai-markdown p { color: #cbd5e1; margin-bottom: 0.55rem; line-height: 1.6; }
+        .ai-markdown ul, .ai-markdown ol { margin-left: 1.2rem; margin-bottom: 0.75rem; list-style-type: disc; color: #e2e8f0; }
+        .ai-markdown li { margin-bottom: 0.3rem; line-height: 1.55; }
+        .ai-markdown strong { color: #38bdf8; font-weight: 600; }
+        .ai-markdown code { background: rgba(30, 41, 59, 0.9); padding: 0.1rem 0.35rem; border-radius: 0.35rem; color: #f472b6; font-size: 0.85em; }
+        .ai-markdown hr { border-color: rgba(148, 163, 184, 0.18); margin: 0.9rem 0; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printableReport, #printableReport * { visibility: visible; }
+            #printableReport { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen relative selection:bg-indigo-500/40">
+
+    <!-- Animated Background Orbs -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <div class="absolute -top-24 -left-24 w-96 h-96 bg-indigo-600/25 rounded-full blur-3xl animate-blob"></div>
+        <div class="absolute top-1/3 -right-24 w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl animate-blob animation-delay-2000"></div>
+        <div class="absolute -bottom-24 left-1/3 w-96 h-96 bg-fuchsia-600/20 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-[100] flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <!-- ================= AUTH SECTION (SPLIT HERO) ================= -->
+    <section id="authSection" class="min-h-screen flex items-center justify-center px-5 py-10">
+        <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div class="lg:col-span-6 space-y-6 fade-up">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                        <i data-lucide="graduation-cap" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <span class="text-2xl font-extrabold font-display bg-gradient-to-r from-white via-indigo-200 to-cyan-300 bg-clip-text text-transparent">SchoolMS AI</span>
+                </div>
+
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-semibold">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-300"></i>
+                    Next-Gen LMS • Django REST + Gemini AI
+                </div>
+
+                <h2 class="text-4xl md:text-5xl font-extrabold leading-tight tracking-tight">
+                    Smart Campus Portal built for the
+                    <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">AI Era.</span>
+                </h2>
+
+                <p class="text-slate-400 text-base leading-relaxed">
+                    Manage courses, track automated rank sheets, access digital library resources, get 7-day AI study plans, and solve doubts 24/7 with your built-in AI Academic Tutor.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                    <div class="glass p-4 rounded-2xl flex items-start gap-3">
+                        <div class="p-2 rounded-xl bg-indigo-500/20 text-indigo-400"><i data-lucide="bot" class="w-5 h-5"></i></div>
+                        <div>
+                            <h4 class="font-bold text-sm text-white">24/7 AI Doubt Solver</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Instant chat tutor personalized to your grade & marks.</p>
+                        </div>
+                    </div>
+                    <div class="glass p-4 rounded-2xl flex items-start gap-3">
+                        <div class="p-2 rounded-xl bg-cyan-500/20 text-cyan-400"><i data-lucide="book-marked" class="w-5 h-5"></i></div>
+                        <div>
+                            <h4 class="font-bold text-sm text-white">Courses & Materials</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Direct access to syllabus notes & video lectures.</p>
+                        </div>
+                    </div>
+                    <div class="glass p-4 rounded-2xl flex items-start gap-3">
+                        <div class="p-2 rounded-xl bg-purple-500/20 text-purple-400"><i data-lucide="bar-chart-3" class="w-5 h-5"></i></div>
+                        <div>
+                            <h4 class="font-bold text-sm text-white">Auto Rank Sheets</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Visual subject bars, averages & AI performance reports.</p>
+                        </div>
+                    </div>
+                    <div class="glass p-4 rounded-2xl flex items-start gap-3">
+                        <div class="p-2 rounded-xl bg-emerald-500/20 text-emerald-400"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                        <div>
+                            <h4 class="font-bold text-sm text-white">Role-Based Access</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Isolated dashboards for Admin, Teacher & Student.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-6 fade-up">
+                <div class="glass p-7 md:p-9 rounded-3xl shadow-2xl shadow-indigo-950/50 relative overflow-hidden max-w-md mx-auto">
+                    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400"></div>
+                    <div class="grid grid-cols-2 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 mb-7">
+                        <button id="loginTab" onclick="toggleAuth('login')" class="py-2.5 rounded-xl text-sm font-bold transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">Sign In</button>
+                        <button id="registerTab" onclick="toggleAuth('register')" class="py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white">Create Account</button>
+                    </div>
+
+                    <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-400 ml-1">Username</label>
+                            <div class="relative mt-1.5">
+                                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="loginUsername" placeholder="Enter your username" required class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-400 ml-1">Password</label>
+                            <div class="relative mt-1.5">
+                                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="password" id="loginPassword" placeholder="••••••••" required class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-11 py-3 text-sm focus:outline-none focus:border-indigo-500 transition">
+                                <button type="button" onclick="togglePass('loginPassword')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button id="loginSubmitBtn" type="submit" class="w-full ai-btn py-3.5 rounded-xl font-bold text-sm text-white shadow-lg mt-2 flex items-center justify-center gap-2">
+                            <span>Sign In to Portal</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+
+                    <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-4">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-400 ml-1">Username</label>
+                            <div class="relative mt-1">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="regUsername" placeholder="Choose a username" required class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-400 ml-1">Email</label>
+                            <div class="relative mt-1">
+                                <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="email" id="regEmail" placeholder="name@school.com" class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-400 ml-1">Password (min 6 chars)</label>
+                            <div class="relative mt-1">
+                                <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="password" id="regPassword" placeholder="Create strong password" required minlength="6" class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-cyan-500 transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-slate-400 ml-1">Account Role</label>
+                            <select id="regRole" class="w-full mt-1 bg-slate-900/80 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                                <option value="student">Student</option>
+                                <option value="teacher">Teacher</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:opacity-95 py-3.5 rounded-xl font-bold text-sm text-white shadow-lg transition active:scale-95">
+                            Create Free Account
+                        </button>
+                    </form>
+                    <p id="authMsg" class="text-xs mt-4 text-center min-h-[18px]"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= APP SHELL (SIDEBAR + MAIN) ================= -->
+    <div id="dashboardSection" class="hidden min-h-screen flex">
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebarBackdrop" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/60 z-40 lg:hidden"></div>
+
+        <!-- Left Sidebar -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 glass border-r border-slate-800/80 flex flex-col justify-between p-5 transition-transform duration-300 -translate-x-full lg:translate-x-0">
+            <div class="space-y-7">
+                <!-- Brand -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                            <i data-lucide="graduation-cap" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-white via-indigo-200 to-cyan-300 bg-clip-text text-transparent">SchoolMS AI</h1>
+                            <p class="text-[10px] text-slate-400 -mt-0.5">Smart Campus LMS</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+
+                <!-- Nav Links -->
+                <nav class="space-y-1.5">
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-2">Menu</p>
+                    <button id="tabBtn-students" onclick="showTab('students')" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/25">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> <span id="studentsNavLabel">Students & AI</span>
+                    </button>
+                    <button id="tabBtn-courses" onclick="showTab('courses')" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/70">
+                        <i data-lucide="book-marked" class="w-4 h-4"></i> Courses
+                    </button>
+                    <button id="tabBtn-ranks" onclick="showTab('ranks')" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/70">
+                        <i data-lucide="award" class="w-4 h-4"></i> Rank Sheets
+                    </button>
+                    <button id="tabBtn-tasks" onclick="showTab('tasks')" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/70">
+                        <i data-lucide="check-square" class="w-4 h-4"></i> Tasks
+                    </button>
+                    <button id="tabBtn-library" onclick="showTab('library')" class="tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/70">
+                        <i data-lucide="library" class="w-4 h-4"></i> Library
+                    </button>
+                </nav>
+
+                <!-- AI Quick Trigger in Sidebar -->
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-950/90 to-cyan-950/60 border border-indigo-500/30 space-y-2.5">
+                    <div class="flex items-center gap-2 text-indigo-300 font-bold text-xs">
+                        <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i> Need Study Help?
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">Ask your 24/7 Gemini AI Tutor any subject doubt instantly.</p>
+                    <button onclick="toggleAIChat(true)" class="w-full ai-btn py-2 rounded-xl text-xs font-bold text-white">Open AI Tutor</button>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="space-y-2.5 pt-4 border-t border-slate-800/80">
+                <a id="swaggerBtn" href="/api/docs/" target="_blank" class="w-full flex items-center justify-center gap-2 text-xs bg-slate-800/90 hover:bg-slate-700 px-3.5 py-2.5 rounded-xl border border-slate-700/80 transition font-semibold">
+                    <i data-lucide="code-2" class="w-4 h-4 text-cyan-400"></i> Swagger API Docs
+                </a>
+                <button onclick="logout()" class="w-full flex items-center justify-center gap-2 text-xs bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 px-3.5 py-2.5 rounded-xl border border-rose-500/30 transition font-semibold active:scale-95">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Top Header Bar -->
+            <header class="sticky top-0 z-30 glass border-b border-slate-800/80 px-5 md:px-8 py-3.5 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-slate-800/80 text-slate-300 hover:text-white">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <h2 id="pageTitle" class="text-base md:text-lg font-bold text-white">Students & AI Mentor</h2>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/80 px-3.5 py-1.5 rounded-full text-xs">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="navUsername" class="font-semibold text-slate-200">User</span>
+                        <span id="navRole" class="uppercase text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">Role</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Body -->
+            <main class="flex-1 max-w-6xl w-full mx-auto px-5 md:px-8 py-6 space-y-6">
+
+                <!-- KPI Summary Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 fade-up">
+                    <div id="totalStudentsCard" class="glass glass-hover p-5 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Students</p>
+                                <h3 id="statStudents" class="text-3xl font-extrabold mt-1 text-white">0</h3>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400"><i data-lucide="users" class="w-5 h-5"></i></div>
+                        </div>
+                    </div>
+                    <div class="glass glass-hover p-5 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p id="avgLabel" class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Class Average</p>
+                                <h3 id="statAvg" class="text-3xl font-extrabold mt-1 text-cyan-300">0%</h3>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-400"><i data-lucide="trending-up" class="w-5 h-5"></i></div>
+                        </div>
+                    </div>
+                    <div class="glass glass-hover p-5 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active Courses</p>
+                                <h3 id="statCourses" class="text-3xl font-extrabold mt-1 text-purple-300">0</h3>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-purple-500/20 text-purple-400"><i data-lucide="book-marked" class="w-5 h-5"></i></div>
+                        </div>
+                    </div>
+                    <div class="glass glass-hover p-5 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Pending Tasks</p>
+                                <h3 id="statTasks" class="text-3xl font-extrabold mt-1 text-amber-300">0</h3>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-amber-500/20 text-amber-400"><i data-lucide="clipboard-list" class="w-5 h-5"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ========== 1. STUDENTS TAB ========== -->
+                <div id="studentsTab" class="tab-content space-y-6 fade-up">
+                    <form onsubmit="addStudent(event)" class="glass p-5 rounded-2xl grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Student Name</label>
+                            <input id="sName" placeholder="e.g. Dhanush" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Age</label>
+                            <div class="mt-1 flex items-center bg-slate-900/90 border border-slate-700/80 rounded-xl overflow-hidden">
+                                <button type="button" onclick="stepNum('sAge', -1, 5, 30)" class="px-3 py-2.5 text-slate-300 hover:bg-indigo-600/30 hover:text-white transition active:scale-90 font-bold">−</button>
+                                <input id="sAge" type="number" value="15" min="5" max="30" required class="w-full bg-transparent text-center text-sm font-bold focus:outline-none">
+                                <button type="button" onclick="stepNum('sAge', 1, 5, 30)" class="px-3 py-2.5 text-slate-300 hover:bg-indigo-600/30 hover:text-white transition active:scale-90 font-bold">+</button>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Grade</label>
+                            <input id="sGrade" placeholder="e.g. 11th A" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Email</label>
+                            <input id="sEmail" type="email" placeholder="student@school.com" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-xl text-sm font-bold transition active:scale-95 shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-1.5">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="studentSearchBox" class="relative max-w-sm">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input id="studentSearch" oninput="renderStudents()" placeholder="Search students by name or grade..." class="w-full glass rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+
+                    <div id="studentsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </div>
+
+                <!-- ========== 2. COURSES TAB (LMS) ========== -->
+                <div id="coursesTab" class="tab-content hidden space-y-6 fade-up">
+                    <form onsubmit="addCourse(event)" class="glass p-5 rounded-2xl grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Course Title</label>
+                            <input id="cTitle" placeholder="e.g. Python & Data Structures" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Code</label>
+                            <input id="cCode" placeholder="e.g. CS101" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Grade</label>
+                            <input id="cGrade" placeholder="e.g. 11th" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Instructor</label>
+                            <input id="cInstructor" placeholder="e.g. Prof. Karthik" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <button type="submit" class="w-full bg-purple-600 hover:bg-purple-500 py-2.5 rounded-xl text-sm font-bold transition active:scale-95 shadow-lg shadow-purple-600/25">
+                                + Add Course
+                            </button>
+                        </div>
+                        <div class="md:col-span-4">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Description</label>
+                            <input id="cDesc" placeholder="Short course overview" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-4">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Syllabus / Notes URL (Optional)</label>
+                            <input id="cSyllabus" type="url" placeholder="https://drive.google.com/..." class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-4">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Video Lecture URL (Optional)</label>
+                            <input id="cVideo" type="url" placeholder="https://youtube.com/..." class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                    </form>
+
+                    <div id="coursesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </div>
+
+                <!-- ========== 3. RANK SHEETS TAB ========== -->
+                <div id="ranksTab" class="tab-content hidden space-y-6 fade-up">
+                    <form onsubmit="addRank(event)" class="glass p-5 rounded-2xl space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h3 class="font-bold text-base flex items-center gap-2 text-indigo-300">
+                                <i data-lucide="calculator" class="w-4 h-4"></i> Add Student Marks (0 – 100)
+                            </h3>
+                            <select id="rStudentId" required class="sm:w-64 bg-slate-900 border border-indigo-500/40 rounded-xl px-3.5 py-2 text-sm font-semibold focus:outline-none focus:border-indigo-400">
+                                <option value="">Select Student...</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+                                <label class="text-[11px] font-bold text-slate-400 uppercase block text-center mb-1.5">Tamil</label>
+                                <div class="flex items-center justify-between">
+                                    <button type="button" onclick="stepNum('rTamil', -5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">−</button>
+                                    <input id="rTamil" type="number" value="80" min="0" max="100" required class="w-12 bg-transparent text-center font-extrabold text-lg text-white focus:outline-none">
+                                    <button type="button" onclick="stepNum('rTamil', 5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">+</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+                                <label class="text-[11px] font-bold text-slate-400 uppercase block text-center mb-1.5">English</label>
+                                <div class="flex items-center justify-between">
+                                    <button type="button" onclick="stepNum('rEnglish', -5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">−</button>
+                                    <input id="rEnglish" type="number" value="75" min="0" max="100" required class="w-12 bg-transparent text-center font-extrabold text-lg text-white focus:outline-none">
+                                    <button type="button" onclick="stepNum('rEnglish', 5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">+</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+                                <label class="text-[11px] font-bold text-slate-400 uppercase block text-center mb-1.5">Maths</label>
+                                <div class="flex items-center justify-between">
+                                    <button type="button" onclick="stepNum('rMaths', -5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">−</button>
+                                    <input id="rMaths" type="number" value="70" min="0" max="100" required class="w-12 bg-transparent text-center font-extrabold text-lg text-white focus:outline-none">
+                                    <button type="button" onclick="stepNum('rMaths', 5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">+</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+                                <label class="text-[11px] font-bold text-slate-400 uppercase block text-center mb-1.5">Science</label>
+                                <div class="flex items-center justify-between">
+                                    <button type="button" onclick="stepNum('rScience', -5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">−</button>
+                                    <input id="rScience" type="number" value="85" min="0" max="100" required class="w-12 bg-transparent text-center font-extrabold text-lg text-white focus:outline-none">
+                                    <button type="button" onclick="stepNum('rScience', 5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">+</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+                                <label class="text-[11px] font-bold text-slate-400 uppercase block text-center mb-1.5">Social</label>
+                                <div class="flex items-center justify-between">
+                                    <button type="button" onclick="stepNum('rSocial', -5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">−</button>
+                                    <input id="rSocial" type="number" value="65" min="0" max="100" required class="w-12 bg-transparent text-center font-extrabold text-lg text-white focus:outline-none">
+                                    <button type="button" onclick="stepNum('rSocial', 5, 0, 100)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-indigo-600 text-white font-bold transition active:scale-75">+</button>
+                                </div>
+                            </div>
+                            <button type="submit" class="ai-btn rounded-xl font-bold text-sm text-white flex flex-col items-center justify-center gap-1 p-2.5 shadow-lg">
+                                <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                                <span>Save Marks</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="ranksList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- ========== 4. TASKS TAB ========== -->
+                <div id="tasksTab" class="tab-content hidden space-y-6 fade-up">
+                    <form onsubmit="addTask(event)" class="glass p-5 rounded-2xl grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Assign To</label>
+                            <select id="tStudentId" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                                <option value="">Select Student...</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Task Title</label>
+                            <input id="tName" placeholder="e.g. Maths Algebra Practice" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-4">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Description</label>
+                            <input id="tDesc" placeholder="Solve Chapter 3 exercise problems" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-xl text-sm font-bold transition active:scale-95 shadow-lg shadow-indigo-600/25">
+                                + Assign
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="tasksList" class="space-y-3"></div>
+                </div>
+
+                <!-- ========== 5. LIBRARY TAB ========== -->
+                <div id="libraryTab" class="tab-content hidden space-y-6 fade-up">
+                    <form onsubmit="addBook(event)" class="glass p-5 rounded-2xl grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Book Title</label>
+                            <input id="bTitle" placeholder="e.g. Mastering Maths" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Author</label>
+                            <input id="bAuthor" placeholder="e.g. R.D. Sharma" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Description</label>
+                            <input id="bDesc" placeholder="Core concepts & solved examples" required class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Copies</label>
+                            <div class="mt-1 flex items-center bg-slate-900/90 border border-slate-700/80 rounded-xl overflow-hidden">
+                                <button type="button" onclick="stepNum('bCopies', -1, 1, 100)" class="px-3 py-2.5 text-slate-300 hover:bg-emerald-600/30 hover:text-white transition active:scale-90 font-bold">−</button>
+                                <input id="bCopies" type="number" value="3" min="1" max="100" required class="w-full bg-transparent text-center text-sm font-bold focus:outline-none">
+                                <button type="button" onclick="stepNum('bCopies', 1, 1, 100)" class="px-3 py-2.5 text-slate-300 hover:bg-emerald-600/30 hover:text-white transition active:scale-90 font-bold">+</button>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl text-sm font-bold transition active:scale-95 shadow-lg shadow-emerald-600/25">
+                                + Add Book
+                            </button>
+                        </div>
+                        <div class="md:col-span-12">
+                            <label class="text-[11px] font-semibold text-slate-400 uppercase ml-1">Digital Resource / PDF Link (Optional)</label>
+                            <input id="bUrl" type="url" placeholder="https://ncert.nic.in/... or Google Drive PDF link" class="w-full mt-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none">
+                        </div>
+                    </form>
+
+                    <div id="booksList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ================= AI MENTOR REPORT MODAL ================= -->
+    <div id="aiModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div id="printableReport" class="glass border border-indigo-500/40 rounded-3xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl shadow-indigo-900/50 overflow-hidden fade-up">
+            <div class="px-6 py-4 bg-gradient-to-r from-indigo-950/90 via-slate-900 to-cyan-950/80 border-b border-slate-800 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl ai-btn flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 id="aiModalTitle" class="text-lg font-extrabold text-white">AI Academic Mentor</h2>
+                        <p class="text-xs text-cyan-300">Personalized Performance & 7-Day Study Plan</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyAIReport()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 transition active:scale-95">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-indigo-400"></i> Copy
+                    </button>
+                    <button onclick="window.print()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg border border-slate-700 flex items-center gap-1.5 transition active:scale-95">
+                        <i data-lucide="printer" class="w-3.5 h-3.5 text-cyan-400"></i> Save PDF
+                    </button>
+                    <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-400 flex items-center justify-center transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="aiScoreBanner" class="hidden px-6 py-3 bg-slate-900/70 border-b border-slate-800 flex flex-wrap gap-4 items-center justify-between text-sm"></div>
+            <div id="aiContent" class="p-6 overflow-y-auto ai-markdown flex-1"></div>
+        </div>
+    </div>
+
+    <!-- ================= FLOATING AI DOUBT SOLVER CHAT ================= -->
+    <div id="aiChatWrapper" class="hidden fixed bottom-5 right-5 z-50">
+        <!-- Chat Window -->
+        <div id="aiChatBox" class="hidden mb-3 w-[340px] sm:w-[390px] h-[490px] glass border border-indigo-500/40 rounded-3xl shadow-2xl shadow-indigo-950/80 flex flex-col overflow-hidden fade-up">
+            <div class="px-4 py-3.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4 text-white"></i></div>
+                    <div>
+                        <h4 class="font-bold text-sm text-white">AI Study Tutor</h4>
+                        <p class="text-[10px] text-indigo-100">Ask any subject doubt • Gemini AI</p>
+                    </div>
+                </div>
+                <button onclick="toggleAIChat(false)" class="text-white/80 hover:text-white p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 text-xs">
+                <div class="bg-slate-800/90 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm text-slate-200 leading-relaxed">
+                    👋 Hi! I'm your <strong>AI Study Tutor</strong>. Ask me any doubt in Maths, Science, English, or Coding!
+                </div>
+            </div>
+
+            <form onsubmit="sendAIChat(event)" class="p-3 bg-slate-900/90 border-t border-slate-800 flex gap-2">
+                <input id="chatInput" type="text" placeholder="Ask a doubt (e.g. Explain Newton's 2nd law)..." required class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                <button id="chatSendBtn" type="submit" class="ai-btn px-3.5 py-2 rounded-xl text-white flex items-center justify-center">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Floating Button -->
+        <button onclick="toggleAIChat()" class="ai-btn ml-auto w-14 h-14 rounded-2xl shadow-2xl shadow-indigo-600/50 flex items-center justify-center text-white">
+            <i data-lucide="message-square-sparkles" class="w-6 h-6"></i>
+        </button>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('access_token');
+        let allStudents = [];
+        let lastRawReport = '';
+        let currentUserRole = 'student';
+        const isStaff = () => currentUserRole === 'admin' || currentUserRole === 'teacher';
+
+        lucide.createIcons();
+        if (token) initDashboard();
+
+        function showToast(msg, type = 'success') {
+            const colors = type === 'error'
+                ? 'bg-rose-950/90 border-rose-500/50 text-rose-200'
+                : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200';
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-sm font-semibold shadow-xl backdrop-blur-md fade-up ${colors}`;
+            el.innerText = msg;
+            document.getElementById('toastContainer').appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+        }
+
+        function toggleAIChat(forceState) {
+            const box = document.getElementById('aiChatBox');
+            if (typeof forceState === 'boolean') {
+                box.classList.toggle('hidden', !forceState);
+            } else {
+                box.classList.toggle('hidden');
+            }
+            if (!box.classList.contains('hidden')) {
+                document.getElementById('chatInput').focus();
+            }
+        }
+
+        async function sendAIChat(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            const container = document.getElementById('chatMessages');
+            container.innerHTML += `
+                <div class="ml-auto max-w-[85%] bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-sm leading-relaxed">${msg}</div>`;
+            input.value = '';
+            const loaderId = 'loader-' + Date.now();
+            container.innerHTML += `
+                <div id="${loaderId}" class="bg-slate-800/80 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm text-cyan-300 animate-pulse">Thinking...</div>`;
+            container.scrollTop = container.scrollHeight;
+
+            const res = await apiFetch('/api/school/ai-chat/', {
+                method: 'POST',
+                body: JSON.stringify({ message: msg })
+            });
+            document.getElementById(loaderId)?.remove();
+
+            if (res && res.ok) {
+                const data = await res.json();
+                container.innerHTML += `
+                    <div class="bg-slate-800/90 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm ai-markdown text-xs">${marked.parse(data.reply)}</div>`;
+            } else {
+                container.innerHTML += `
+                    <div class="bg-rose-950/70 border border-rose-500/40 p-3 rounded-2xl text-rose-300">Sorry, AI Tutor couldn't respond right now.</div>`;
+            }
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function stepNum(id, delta, min, max) {
+            const input = document.getElementById(id);
+            let val = parseInt(input.value || 0, 10) + delta;
+            if (val < min) val = min;
+            if (val > max) val = max;
+            input.value = val;
+            input.classList.add('scale-110', 'text-cyan-300');
+            setTimeout(() => input.classList.remove('scale-110', 'text-cyan-300'), 140);
+        }
+
+        function togglePass(id) {
+            const el = document.getElementById(id);
+            el.type = el.type === 'password' ? 'text' : 'password';
+        }
+
+        function toggleAuth(mode) {
+            const isLogin = mode === 'login';
+            document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+            document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+            document.getElementById('loginTab').className = isLogin
+                ? 'py-2.5 rounded-xl text-sm font-bold transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                : 'py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white';
+            document.getElementById('registerTab').className = !isLogin
+                ? 'py-2.5 rounded-xl text-sm font-bold transition-all bg-cyan-600 text-white shadow-lg shadow-cyan-600/30'
+                : 'py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white';
+            document.getElementById('authMsg').innerText = '';
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginSubmitBtn');
+            btn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span> Signing in...`;
+            try {
+                const res = await fetch('/api/auth/login/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('loginUsername').value,
+                        password: document.getElementById('loginPassword').value
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    token = data.access;
+                    localStorage.setItem('access_token', token);
+                    showToast('Welcome back! Login successful.');
+                    initDashboard();
+                } else {
+                    document.getElementById('authMsg').className = 'text-xs mt-4 text-center text-rose-400 font-medium';
+                    document.getElementById('authMsg').innerText = data.detail || 'Invalid username or password';
+                }
+            } finally {
+                btn.innerHTML = `<span>Sign In to Portal</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+                lucide.createIcons();
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const res = await fetch('/api/auth/register/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: document.getElementById('regUsername').value,
+                    email: document.getElementById('regEmail').value,
+                    password: document.getElementById('regPassword').value,
+                    role: document.getElementById('regRole').value
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showToast('Account created! Please sign in.');
+                toggleAuth('login');
+            } else {
+                document.getElementById('authMsg').className = 'text-xs mt-4 text-center text-rose-400';
+                document.getElementById('authMsg').innerText = Object.values(data).flat().join(' ');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('access_token');
+            location.reload();
+        }
+
+        async function apiFetch(url, options = {}) {
+            options.headers = { ...options.headers, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+            const res = await fetch(url, options);
+            if (res.status === 401) { logout(); return null; }
+            return res;
+        }
+
+        async function initDashboard() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            document.getElementById('aiChatWrapper').classList.remove('hidden');
+
+            const profRes = await apiFetch('/api/auth/profile/');
+            if (profRes && profRes.ok) {
+                const prof = await profRes.json();
+                currentUserRole = prof.role;
+                document.getElementById('navUsername').innerText = prof.username;
+                document.getElementById('navRole').innerText = prof.role;
+
+                document.querySelectorAll('#dashboardSection form').forEach(f => {
+                    f.classList.toggle('hidden', !isStaff());
+                });
+                document.getElementById('swaggerBtn')?.classList.toggle('hidden', !isStaff());
+                document.getElementById('studentSearchBox')?.classList.toggle('hidden', !isStaff());
+                document.getElementById('totalStudentsCard')?.classList.toggle('hidden', !isStaff());
+                document.getElementById('avgLabel').innerText = isStaff() ? 'Class Average' : 'My Average';
+                document.getElementById('studentsNavLabel').innerText = isStaff() ? 'Students & AI' : 'My Profile & AI';
+            }
+            await refreshAllData();
+        }
+
+        async function refreshAllData() {
+            await Promise.all([loadStudents(), loadCourses(), loadRanks(), loadTasks(), loadBooks()]);
+        }
+
+        const tabTitles = {
+            students: 'Students & AI Mentor',
+            courses: 'Courses & Study Materials',
+            ranks: 'Rank Sheets & Analytics',
+            tasks: 'Assignments & Tasks',
+            library: 'Digital & Campus Library'
+        };
+
+        function showTab(name) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(name + 'Tab').classList.remove('hidden');
+            document.getElementById('pageTitle').innerText = tabTitles[name] || 'Dashboard';
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all text-slate-400 hover:text-white hover:bg-slate-800/70';
+            });
+            document.getElementById('tabBtn-' + name).className = 'tab-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-bold transition-all bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-600/25';
+
+            // Auto-close mobile sidebar
+            if (window.innerWidth < 1024 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+                toggleSidebar();
+            }
+            lucide.createIcons();
+        }
+
+        function populateStudentDropdowns() {
+            const opts = `<option value="">Select Student...</option>` +
+                allStudents.map(s => `<option value="${s.id}">${s.name} (ID: ${s.id})</option>`).join('');
+            document.getElementById('rStudentId').innerHTML = opts;
+            document.getElementById('tStudentId').innerHTML = opts;
+        }
+
+        async function loadStudents() {
+            const res = await apiFetch('/api/school/students/');
+            if (!res || !res.ok) return;
+            const data = await res.json();
+            allStudents = data.results || data;
+            document.getElementById('statStudents').innerText = allStudents.length;
+            populateStudentDropdowns();
+            renderStudents();
+        }
+
+        function renderStudents() {
+            const q = (document.getElementById('studentSearch')?.value || '').toLowerCase();
+            const filtered = allStudents.filter(s =>
+                s.name.toLowerCase().includes(q) || (s.grade || '').toLowerCase().includes(q)
+            );
+            const container = document.getElementById('studentsList');
+            if (!filtered.length) {
+                container.innerHTML = `<div class="col-span-full glass p-10 rounded-2xl text-center text-slate-400">No students found.</div>`;
+                return;
+            }
+            const gradients = ['from-indigo-500 to-purple-500', 'from-cyan-500 to-blue-600', 'from-fuchsia-500 to-pink-500', 'from-emerald-500 to-teal-500'];
+            container.innerHTML = filtered.map((s, idx) => {
+                const initials = s.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                const latest = s.rank_sheets && s.rank_sheets.length ? s.rank_sheets[s.rank_sheets.length - 1] : null;
+                const delBtn = isStaff()
+                    ? `<button onclick="deleteItem('/api/school/students/${s.id}/', refreshAllData, 'Student deleted')" class="bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 px-3 py-2.5 rounded-xl transition active:scale-90"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+                    : '';
+                return `
+                <div class="glass glass-hover p-5 rounded-2xl flex flex-col justify-between gap-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${gradients[idx % gradients.length]} flex items-center justify-center font-extrabold text-white text-base shadow-lg">${initials}</div>
+                            <div>
+                                <h3 class="font-bold text-base text-white">${s.name}</h3>
+                                <p class="text-xs text-slate-400">Age ${s.age} • ${s.grade || 'General'}</p>
+                                <p class="text-[11px] text-slate-500 truncate max-w-[170px]">${s.email || 'No email'}</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-bold bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">#${s.id}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs bg-slate-900/70 px-3.5 py-2 rounded-xl border border-slate-800/80">
+                        <span class="text-slate-400">Latest Score:</span>
+                        ${latest
+                            ? `<span class="font-bold ${latest.result ? 'text-emerald-400' : 'text-rose-400'}">${latest.average}% (${latest.result ? 'PASS' : 'FAIL'})</span>`
+                            : `<span class="text-slate-500">No marks added</span>`
+                        }
+                    </div>
+                    <div class="flex gap-2.5 pt-1">
+                        <button onclick="getAIReport(${s.id}, '${s.name.replace(/'/g, "\\'")}')" class="flex-1 ai-btn py-2.5 px-3 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Mentor Report
+                        </button>
+                        ${delBtn}
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function addStudent(e) {
+            e.preventDefault();
+            const res = await apiFetch('/api/school/students/', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: document.getElementById('sName').value,
+                    age: Number(document.getElementById('sAge').value),
+                    grade: document.getElementById('sGrade').value,
+                    email: document.getElementById('sEmail').value
+                })
+            });
+            if (res && res.ok) {
+                e.target.reset();
+                document.getElementById('sAge').value = 15;
+                showToast('Student added successfully!');
+                loadStudents();
+            } else if (res) {
+                const err = await res.json();
+                showToast(Object.values(err).flat().join(' ') || 'Failed to add student', 'error');
+            }
+        }
+
+        async function loadCourses() {
+            const res = await apiFetch('/api/school/courses/');
+            if (!res || !res.ok) return;
+            const data = await res.json();
+            const items = data.results || data;
+            document.getElementById('statCourses').innerText = items.length;
+
+            document.getElementById('coursesList').innerHTML = items.length ? items.map(c => {
+                const delBtn = isStaff()
+                    ? `<button onclick="deleteItem('/api/school/courses/${c.id}/', loadCourses, 'Course deleted')" class="text-slate-500 hover:text-rose-400 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+                    : '';
+                return `
+                <div class="glass glass-hover rounded-2xl overflow-hidden flex flex-col justify-between">
+                    <div class="h-1.5 bg-gradient-to-r from-purple-500 via-indigo-500 to-cyan-400"></div>
+                    <div class="p-5 space-y-2.5 flex-1">
+                        <div class="flex justify-between items-start gap-2">
+                            <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30">${c.subject_code}</span>
+                            ${delBtn}
+                        </div>
+                        <h4 class="font-bold text-base text-white">${c.title}</h4>
+                        <p class="text-xs text-cyan-400 font-semibold">${c.instructor} ${c.grade ? '• ' + c.grade : ''}</p>
+                        <p class="text-xs text-slate-400 leading-relaxed">${c.description || 'Core curriculum course module.'}</p>
+                    </div>
+                    <div class="px-5 py-3 bg-slate-900/60 border-t border-slate-800/80 flex gap-2">
+                        ${c.syllabus_url ? `<a href="${c.syllabus_url}" target="_blank" class="flex-1 text-center text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 py-2 rounded-xl transition">Notes / PDF ↗</a>` : ''}
+                        ${c.video_url ? `<a href="${c.video_url}" target="_blank" class="flex-1 text-center text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 py-2 rounded-xl transition">Video Lecture ↗</a>` : ''}
+                        ${!c.syllabus_url && !c.video_url ? `<span class="text-[11px] text-slate-500">Classroom Course</span>` : ''}
+                    </div>
+                </div>`;
+            }).join('') : `<div class="col-span-full glass p-10 rounded-2xl text-center text-slate-400">No courses published yet.</div>`;
+            lucide.createIcons();
+        }
+
+        async function addCourse(e) {
+            e.preventDefault();
+            const res = await apiFetch('/api/school/courses/', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: document.getElementById('cTitle').value,
+                    subject_code: document.getElementById('cCode').value,
+                    grade: document.getElementById('cGrade').value,
+                    instructor: document.getElementById('cInstructor').value,
+                    description: document.getElementById('cDesc').value,
+                    syllabus_url: document.getElementById('cSyllabus').value || null,
+                    video_url: document.getElementById('cVideo').value || null
+                })
+            });
+            if (res && res.ok) {
+                e.target.reset();
+                showToast('Course published!');
+                loadCourses();
+            } else {
+                showToast('Failed to add course. Check URL format.', 'error');
+            }
+        }
+
+        async function getAIReport(id, name) {
+            document.getElementById('aiModal').classList.remove('hidden');
+            document.getElementById('aiModalTitle').innerText = `AI Mentor Report — ${name}`;
+            document.getElementById('aiScoreBanner').classList.add('hidden');
+            document.getElementById('aiContent').innerHTML = `
+                <div class="flex flex-col items-center justify-center py-12 space-y-4 text-center">
+                    <div class="w-14 h-14 rounded-2xl ai-btn flex items-center justify-center animate-bounce">
+                        <i data-lucide="brain-circuit" class="w-7 h-7 text-white"></i>
+                    </div>
+                    <div>
+                        <p class="font-bold text-white">Gemini AI is analyzing ${name}'s performance...</p>
+                        <p class="text-xs text-slate-400 mt-1">Scanning marks, pending tasks & available school library books</p>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+
+            const res = await apiFetch(`/api/school/students/${id}/ai-report/`);
+            const data = await res.json();
+            if (res.ok) {
+                lastRawReport = data.ai_report;
+                const banner = document.getElementById('aiScoreBanner');
+                banner.classList.remove('hidden');
+                banner.innerHTML = `
+                    <div class="flex items-center gap-2"><span class="text-slate-400">Total:</span> <strong class="text-white">${data.total} / 500</strong></div>
+                    <div class="flex items-center gap-2"><span class="text-slate-400">Average:</span> <strong class="text-cyan-300">${data.average}%</strong></div>
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold ${data.result === 'Pass' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${data.result.toUpperCase()}</span>`;
+                document.getElementById('aiContent').innerHTML = marked.parse(data.ai_report);
+            } else {
+                document.getElementById('aiContent').innerHTML = `
+                    <div class="bg-rose-500/10 border border-rose-500/30 p-5 rounded-2xl text-rose-300 text-sm">
+                        <strong>Oops!</strong> ${data.error || 'Could not generate report.'}
+                    </div>`;
+            }
+        }
+
+        function copyAIReport() {
+            if (!lastRawReport) return;
+            navigator.clipboard.writeText(lastRawReport);
+            showToast('AI Report copied to clipboard!');
+        }
+
+        function closeModal() { document.getElementById('aiModal').classList.add('hidden'); }
+
+        async function loadRanks() {
+            const res = await apiFetch('/api/school/ranksheets/');
+            if (!res || !res.ok) return;
+            const data = await res.json();
+            const items = data.results || data;
+            const avg = items.length ? (items.reduce((a, b) => a + b.average, 0) / items.length).toFixed(1) : 0;
+            document.getElementById('statAvg').innerText = `${avg}%`;
+
+            const bar = (label, val) => {
+                const color = val >= 75 ? 'bg-emerald-500' : val >= 35 ? 'bg-amber-400' : 'bg-rose-500';
+                return `
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <span class="text-slate-400">${label}</span>
+                        <span class="font-bold text-slate-200">${val}</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="${color} h-full rounded-full transition-all duration-500" style="width:${Math.min(val, 100)}%"></div>
+                    </div>
+                </div>`;
+            };
+
+            document.getElementById('ranksList').innerHTML = items.length ? items.map(r => {
+                const delBtn = isStaff()
+                    ? `<button onclick="deleteItem('/api/school/ranksheets/${r.id}/', refreshAllData, 'Rank sheet deleted')" class="text-slate-500 hover:text-rose-400 p-1.5 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+                    : '';
+                return `
+                <div class="glass glass-hover p-5 rounded-2xl space-y-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold text-base text-white">${r.student_name || 'Student #' + r.student}</h4>
+                            <p class="text-xs text-slate-400">Total: <strong class="text-indigo-300">${r.total}/500</strong> • Avg: <strong class="text-cyan-300">${r.average}%</strong></p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold px-3 py-1 rounded-full ${r.result ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">${r.result ? 'PASS' : 'FAIL'}</span>
+                            ${delBtn}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-5 gap-2.5">
+                        ${bar('Tamil', r.tamil)} ${bar('Eng', r.english)} ${bar('Maths', r.maths)} ${bar('Sci', r.science)} ${bar('Soc', r.social_science)}
+                    </div>
+                </div>`;
+            }).join('') : `<div class="col-span-full glass p-10 rounded-2xl text-center text-slate-400">No rank sheets added yet.</div>`;
+            lucide.createIcons();
+        }
+
+        async function addRank(e) {
+            e.preventDefault();
+            const res = await apiFetch('/api/school/ranksheets/', {
+                method: 'POST',
+                body: JSON.stringify({
+                    student: Number(document.getElementById('rStudentId').value),
+                    tamil: Number(document.getElementById('rTamil').value),
+                    english: Number(document.getElementById('rEnglish').value),
+                    maths: Number(document.getElementById('rMaths').value),
+                    science: Number(document.getElementById('rScience').value),
+                    social_science: Number(document.getElementById('rSocial').value)
+                })
+            });
+            if (res && res.ok) { showToast('Rank sheet saved!'); refreshAllData(); }
+        }
+
+        async function loadTasks() {
+            const res = await apiFetch('/api/school/tasks/');
+            if (!res || !res.ok) return;
+            const data = await res.json();
+            const items = data.results || data;
+            document.getElementById('statTasks').innerText = items.filter(t => !t.is_completed).length;
+
+            document.getElementById('tasksList').innerHTML = items.length ? items.map(t => {
+                const st = allStudents.find(s => s.id === t.student_reference);
+                const delBtn = isStaff()
+                    ? `<button onclick="deleteItem('/api/school/tasks/${t.id}/', loadTasks, 'Task deleted')" class="text-slate-500 hover:text-rose-400 p-2 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+                    : '';
+                return `
+                <div class="glass glass-hover p-4 rounded-2xl flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <button onclick="toggleTask(${t.id}, ${t.is_completed})" class="w-6 h-6 rounded-lg border flex items-center justify-center transition active:scale-75 ${t.is_completed ? 'bg-emerald-500 border-emerald-400 text-white' : 'border-slate-600 hover:border-indigo-400'}">
+                            ${t.is_completed ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+                        </button>
+                        <div>
+                            <h4 class="font-bold text-sm ${t.is_completed ? 'line-through text-slate-500' : 'text-white'}">
+                                ${t.task_name}
+                                <span class="ml-2 text-[11px] font-medium px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300">${st ? st.name : 'ID #' + t.student_reference}</span>
+                            </h4>
+                            <p class="text-xs text-slate-400 mt-0.5">${t.description}</p>
+                        </div>
+                    </div>
+                    ${delBtn}
+                </div>`;
+            }).join('') : `<div class="glass p-10 rounded-2xl text-center text-slate-400">No tasks assigned yet.</div>`;
+            lucide.createIcons();
+        }
+
+        async function addTask(e) {
+            e.preventDefault();
+            const res = await apiFetch('/api/school/tasks/', {
+                method: 'POST',
+                body: JSON.stringify({
+                    student_reference: Number(document.getElementById('tStudentId').value),
+                    task_name: document.getElementById('tName').value,
+                    description: document.getElementById('tDesc').value
+                })
+            });
+            if (res && res.ok) { e.target.reset(); showToast('Task assigned!'); loadTasks(); }
+        }
+
+        async function toggleTask(id, current) {
+            const res = await apiFetch(`/api/school/tasks/${id}/`, {
+                method: 'PATCH',
+                body: JSON.stringify({ is_completed: !current })
+            });
+            if (res && res.ok) { showToast(!current ? 'Task completed!' : 'Task reopened'); loadTasks(); }
+            else { showToast('Only Admin/Teacher can update tasks', 'error'); }
+        }
+
+        async function loadBooks() {
+            const res = await apiFetch('/api/library/books/');
+            if (!res || !res.ok) return;
+            const data = await res.json();
+            const items = data.results || data;
+
+            document.getElementById('booksList').innerHTML = items.length ? items.map(b => {
+                const delBtn = isStaff()
+                    ? `<button onclick="deleteItem('/api/library/books/${b.id}/', loadBooks, 'Book removed')" class="text-slate-500 hover:text-rose-400 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+                    : '';
+                return `
+                <div class="glass glass-hover rounded-2xl overflow-hidden flex flex-col justify-between">
+                    <div class="h-1.5 bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500"></div>
+                    <div class="p-5 space-y-2 flex-1">
+                        <div class="flex justify-between items-start gap-2">
+                            <h4 class="font-bold text-base text-white">${b.title}</h4>
+                            ${delBtn}
+                        </div>
+                        <p class="text-xs font-semibold text-cyan-400">by ${b.author}</p>
+                        <p class="text-xs text-slate-400 leading-relaxed">${b.description}</p>
+                    </div>
+                    <div class="px-5 py-3 bg-slate-900/60 border-t border-slate-800/80 flex justify-between items-center text-xs gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/20 text-emerald-300">${b.available_copies} Copies</span>
+                        ${b.resource_url
+                            ? `<a href="${b.resource_url}" target="_blank" class="font-bold text-cyan-300 hover:text-cyan-200 flex items-center gap-1">Open Resource ↗</a>`
+                            : `<span class="text-slate-500">Physical Book</span>`
+                        }
+                    </div>
+                </div>`;
+            }).join('') : `<div class="col-span-full glass p-10 rounded-2xl text-center text-slate-400">No books in library yet.</div>`;
+            lucide.createIcons();
+        }
+
+        async function addBook(e) {
+            e.preventDefault();
+            const res = await apiFetch('/api/library/books/', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: document.getElementById('bTitle').value,
+                    author: document.getElementById('bAuthor').value,
+                    description: document.getElementById('bDesc').value,
+                    available_copies: Number(document.getElementById('bCopies').value),
+                    resource_url: document.getElementById('bUrl').value || null
+                })
+            });
+            if (res && res.ok) {
+                e.target.reset();
+                document.getElementById('bCopies').value = 3;
+                showToast('Book added to library!');
+                loadBooks();
+            } else {
+                showToast('Failed to add book. Check URL format.', 'error');
+            }
+        }
+
+        async function deleteItem(url, reloadFn, msg) {
+            const res = await apiFetch(url, { method: 'DELETE' });
+            if (res && res.ok) { showToast(msg, 'error'); reloadFn(); }
+            else { showToast('Delete failed! Permission or server error.', 'error'); }
+        }
+    </script>
+</body>
+</html>

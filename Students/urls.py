@@ -1,13 +1,16 @@
-from django.urls import path
-from .views import *
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from .views import StudentViewSet, TaskViewSet, RankSheetViewSet
+from .views import StudentViewSet, TaskViewSet, RankSheetViewSet, CourseViewSet
+from .views import StudentViewSet, TaskViewSet, RankSheetViewSet, CourseViewSet, ai_chat
+
+router = DefaultRouter()
+router.register(r'students', StudentViewSet)
+router.register(r'tasks', TaskViewSet)
+router.register(r'ranksheets', RankSheetViewSet)
+router.register(r'courses', CourseViewSet, basename='course')
 
 urlpatterns = [
-    path('details/', StudentAPI.as_view()),
-    path('details/<int:student_id>/', StudentAPI.as_view()),
-    
-    path('task/', TaskView.as_view()),
-    path('task/<int:task_id>/', TaskView.as_view()),
-
-    path('rank/', RankSheetView.as_view()),
-    path('rank/<int:id>/', RankSheetView.as_view()),
+    path('ai-chat/', ai_chat, name='ai-chat'),
+    path('', include(router.urls)),
 ]

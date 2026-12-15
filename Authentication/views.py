@@ -6,12 +6,25 @@ from .serializers import (
     UserProfileSerializer,
     CustomTokenObtainPairSerializer,
 )
+from Students.models import Student
 
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+
+    def perform_create(self, serializer):
+        user = serializer.save()
+        if getattr(user, 'role', '').lower() == 'student':
+            Student.objects.get_or_create(
+                email=user.email,
+                defaults={
+                    'name': user.username,
+                    'age': 18,
+                    'grade': 'A',
+                }
+            )
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):

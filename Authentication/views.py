@@ -17,12 +17,19 @@ class RegisterView(generics.CreateAPIView):
     def perform_create(self, serializer):
         user = serializer.save()
         if getattr(user, 'role', '').lower() == 'student':
+            raw_age = self.request.data.get('age')
+            try:
+                age = int(raw_age) if raw_age else 0
+            except (ValueError, TypeError):
+                age = 0
+            grade = self.request.data.get('grade') or 'Not Set'
+
             Student.objects.get_or_create(
                 name=user.username,
                 defaults={
                     'email': user.email,
-                    'age': 18,
-                    'grade': 'A',
+                    'age': age,
+                    'grade': grade,
                 }
             )
 

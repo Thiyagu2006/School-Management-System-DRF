@@ -6,7 +6,7 @@
     <title>SchoolMS AI — Smart LMS & AI Mentor Portal</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <style>
         body {
@@ -699,7 +699,14 @@
                 if (res && res.ok) {
                     const data = await res.json();
                     const replyText = data.reply || 'No response from AI.';
-                    const formatted = (typeof marked !== 'undefined') ? marked.parse(replyText) : replyText;
+                    let formatted = String(replyText).replace(/\n/g, '<br>');
+try {
+    if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+        formatted = marked.parse(String(replyText));
+    }
+} catch (e) {
+    // Fallback to plain text if marked fails on mobile
+}
                     container.innerHTML += `
                         <div class="bg-slate-800/90 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm ai-markdown text-xs">${formatted}</div>`;
                 } else {

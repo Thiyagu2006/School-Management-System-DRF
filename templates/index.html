@@ -605,8 +605,7 @@
     <!-- ================= FLOATING AI DOUBT SOLVER CHAT ================= -->
     <div id="aiChatWrapper" class="hidden fixed bottom-5 right-5 z-50">
         <!-- Chat Window -->
-        <div id="aiChatBox" class="hidden mb-3 w-[340px] sm:w-[390px] h-[490px] glass border border-indigo-500/40 rounded-3xl shadow-2xl shadow-indigo-950/80 flex flex-col overflow-hidden fade-up">
-            <div class="px-4 py-3.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-cyan-600 flex items-center justify-between">
+        <div id="aiChatBox" class="hidden mb-3 w-[calc(100vw-2.5rem)] sm:w-[390px] h-[65vh] sm:h-[490px] glass border border-indigo-500/40 rounded-3xl shadow-2xl shadow-indigo-950/80 flex flex-col overflow-hidden fade-up">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4 text-white"></i></div>
                     <div>
@@ -676,37 +675,46 @@
             }
         }
 
-        async function sendAIChat(e) {
-            e.preventDefault();
-            const input = document.getElementById('chatInput');
-            const msg = input.value.trim();
-            if (!msg) return;
+    async function sendAIChat(e) {
+    e.preventDefault();
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
 
-            const container = document.getElementById('chatMessages');
+    const container = document.getElementById('chatMessages');
+    container.innerHTML += `
+        <div class="ml-auto max-w-[85%] bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-sm leading-relaxed">${msg}</div>`;
+    input.value = '';
+    const loaderId = 'loader-' + Date.now();
+    container.innerHTML += `
+        <div id="${loaderId}" class="bg-slate-800/80 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm text-cyan-300 animate-pulse">Thinking...</div>`;
+    container.scrollTop = container.scrollHeight;
+
+    try {
+        const res = await apiFetch('/api/school/ai-chat/', {
+            method: 'POST',
+            body: JSON.stringify({ message: msg })
+        });
+        document.getElementById(loaderId)?.remove();
+
+        if (res && res.ok) {
+            const data = await res.json();
+            const replyText = data.reply || 'No response from AI.';
+            const formatted = (typeof marked !== 'undefined') ? marked.parse(replyText) : replyText;
             container.innerHTML += `
-                <div class="ml-auto max-w-[85%] bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-sm leading-relaxed">${msg}</div>`;
-            input.value = '';
-            const loaderId = 'loader-' + Date.now();
+                <div class="bg-slate-800/90 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm ai-markdown text-xs">${formatted}</div>`;
+        } else {
+            const errData = res ? await res.json().catch(() => ({})) : {};
             container.innerHTML += `
-                <div id="${loaderId}" class="bg-slate-800/80 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm text-cyan-300 animate-pulse">Thinking...</div>`;
-            container.scrollTop = container.scrollHeight;
-
-            const res = await apiFetch('/api/school/ai-chat/', {
-                method: 'POST',
-                body: JSON.stringify({ message: msg })
-            });
-            document.getElementById(loaderId)?.remove();
-
-            if (res && res.ok) {
-                const data = await res.json();
-                container.innerHTML += `
-                    <div class="bg-slate-800/90 border border-slate-700/70 p-3 rounded-2xl rounded-tl-sm ai-markdown text-xs">${marked.parse(data.reply)}</div>`;
-            } else {
-                container.innerHTML += `
-                    <div class="bg-rose-950/70 border border-rose-500/40 p-3 rounded-2xl text-rose-300">Sorry, AI Tutor couldn't respond right now.</div>`;
-            }
-            container.scrollTop = container.scrollHeight;
+                <div class="bg-rose-950/70 border border-rose-500/40 p-3 rounded-2xl text-rose-300">${errData.error || "Sorry, AI Tutor couldn't respond right now."}</div>`;
         }
+    } catch (err) {
+        document.getElementById(loaderId)?.remove();
+        container.innerHTML += `
+            <div class="bg-rose-950/70 border border-rose-500/40 p-3 rounded-2xl text-rose-300">Network error. Please try again.</div>`;
+    }
+    container.scrollTop = container.scrollHeight;
+}
 
         function stepNum(id, delta, min, max) {
             const input = document.getElementById(id);
